@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Feed from './Feed'
 import Auth from './Auth'
+import Profile from './Profile'
 import * as data from './data'
 import './App.css'
 
@@ -60,6 +61,25 @@ function App() {
   function handleLogout() {
     setCurrentUser(null)
     setActivePage('Home')
+  }
+
+  // Update the logged-in user's profile.
+  function handleUpdateUser(updatedUser) {
+    const oldUserId = currentUser.id || currentUser.username
+
+    setCurrentUser(updatedUser)
+
+    setPosts((oldPosts) =>
+      oldPosts.map((post) =>
+        post.authorId === oldUserId || post.author?.id === oldUserId
+          ? {
+              ...post,
+              author: updatedUser,
+              authorId: updatedUser.id || updatedUser.username
+            }
+          : post
+      )
+    )
   }
 
   function handleAddPost(content) {
@@ -161,15 +181,6 @@ function App() {
     )
   }
 
-  const visiblePosts =
-    activePage === 'Profile'
-      ? posts.filter(
-          (post) =>
-            post.authorId === (currentUser.id || currentUser.username) ||
-            post.author?.id === currentUser.id,
-        )
-      : posts
-
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -210,102 +221,110 @@ function App() {
         </div>
       </header>
 
-      <main className="page-layout">
-        <section className="feed-column" aria-label="Your feed">
-          <div className="page-heading">
-            <div>
-              <p className="eyebrow">{activePage === 'Home' ? 'YOUR COMMUNITY' : 'YOUR SPACE'}</p>
-              <h1>{activePage === 'Home' ? 'Your feed' : 'Your profile'}</h1>
-            </div>
-            <span className="online-indicator">A good day to connect</span>
-          </div>
-
-          <form className="composer card" onSubmit={submitPost}>
-            <div className="composer-top">
-              <div className="avatar avatar-you">
-                {(currentUser.name || currentUser.username || 'Y').slice(0, 1).toUpperCase()}
+      {activePage === 'Profile' ? (
+        <Profile
+          currentUser={currentUser}
+          posts={posts}
+          onUpdateUser={handleUpdateUser}
+        />
+      ) : (
+        <main className="page-layout">
+          <section className="feed-column" aria-label="Your feed">
+            <div className="page-heading">
+              <div>
+                <p className="eyebrow">YOUR COMMUNITY</p>
+                <h1>Your feed</h1>
               </div>
-              <label className="sr-only" htmlFor="post-text">What’s on your mind?</label>
-              <textarea
-                id="post-text"
-                value={postText}
-                onChange={(event) => setPostText(event.target.value)}
-                placeholder="What’s on your mind?"
-                maxLength={280}
-                rows={3}
-              />
+              <span className="online-indicator">A good day to connect</span>
             </div>
-            <div className="composer-bottom">
-              <span className="character-count">{postText.length}/280</span>
-              <button className="primary-button" type="submit" disabled={!postText.trim()}>
-                Share post
-              </button>
-            </div>
-          </form>
 
-          <Feed
-            posts={visiblePosts}
-            currentUser={currentUser}
-            onAddPost={handleAddPost}
-            onLike={handleLike}
-            onComment={handleComment}
-          />
-        </section>
-
-        <aside className="sidebar" aria-label="Discover">
-          <section className="card sidebar-card">
-            <div className="sidebar-title">
-              <span className="sidebar-icon trend-icon" aria-hidden="true">↗</span>
-              <h2>Trending topics</h2>
-            </div>
-            <p className="sidebar-subtitle">Conversations people love</p>
-            <div className="topic-list">
-              {['CampusLife', 'CreativeMinds', 'WeekendPlans'].map((topic, index) => (
-                <button className="topic-row" key={topic} onClick={() => addTopic(topic)}>
-                  <span className="topic-rank">0{index + 1}</span>
-                  <span>
-                    <strong>#{topic}</strong>
-                    <small>{[128, 84, 56][index]} posts today</small>
-                  </span>
-                  <span className="topic-arrow" aria-hidden="true">↗</span>
+            <form className="composer card" onSubmit={submitPost}>
+              <div className="composer-top">
+                <div className="avatar avatar-you">
+                  {(currentUser.name || currentUser.username || 'Y').slice(0, 1).toUpperCase()}
+                </div>
+                <label className="sr-only" htmlFor="post-text">What’s on your mind?</label>
+                <textarea
+                  id="post-text"
+                  value={postText}
+                  onChange={(event) => setPostText(event.target.value)}
+                  placeholder="What’s on your mind?"
+                  maxLength={280}
+                  rows={3}
+                />
+              </div>
+              <div className="composer-bottom">
+                <span className="character-count">{postText.length}/280</span>
+                <button className="primary-button" type="submit" disabled={!postText.trim()}>
+                  Share post
                 </button>
+              </div>
+            </form>
+
+            <Feed
+              posts={posts}
+              currentUser={currentUser}
+              onAddPost={handleAddPost}
+              onLike={handleLike}
+              onComment={handleComment}
+            />
+          </section>
+
+          <aside className="sidebar" aria-label="Discover">
+            <section className="card sidebar-card">
+              <div className="sidebar-title">
+                <span className="sidebar-icon trend-icon" aria-hidden="true">↗</span>
+                <h2>Trending topics</h2>
+              </div>
+              <p className="sidebar-subtitle">Conversations people love</p>
+              <div className="topic-list">
+                {['CampusLife', 'CreativeMinds', 'WeekendPlans'].map((topic, index) => (
+                  <button className="topic-row" key={topic} onClick={() => addTopic(topic)}>
+                    <span className="topic-rank">0{index + 1}</span>
+                    <span>
+                      <strong>#{topic}</strong>
+                      <small>{[128, 84, 56][index]} posts today</small>
+                    </span>
+                    <span className="topic-arrow" aria-hidden="true">↗</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="card sidebar-card suggestions-card">
+              <div className="sidebar-title">
+                <span className="sidebar-icon people-icon" aria-hidden="true">✦</span>
+                <h2>People to follow</h2>
+              </div>
+              <p className="sidebar-subtitle">Meet your next favorite person</p>
+              {[
+                { name: 'Avery Chen', handle: '@averycreates', color: 'lavender' },
+                { name: 'Jordan Lee', handle: '@jordanlee', color: 'blue' },
+                { name: 'Sam Rivera', handle: '@samrivera', color: 'peach' },
+              ].map((person) => (
+                <div className="suggested-user" key={person.handle}>
+                  <div className={`avatar ${person.color}`}>
+                    {person.name.slice(0, 1)}
+                  </div>
+                  <div className="suggested-info">
+                    <strong>{person.name}</strong>
+                    <span>{person.handle}</span>
+                  </div>
+                  <button
+                    className={followedUsers.includes(person.handle) ? 'follow-button following' : 'follow-button'}
+                    onClick={() => toggleFollow(person.handle)}
+                    aria-label={`${followedUsers.includes(person.handle) ? 'Unfollow' : 'Follow'} ${person.name}`}
+                  >
+                    {followedUsers.includes(person.handle) ? 'Following' : 'Follow'}
+                  </button>
+                </div>
               ))}
-            </div>
-          </section>
+            </section>
 
-          <section className="card sidebar-card suggestions-card">
-            <div className="sidebar-title">
-              <span className="sidebar-icon people-icon" aria-hidden="true">✦</span>
-              <h2>People to follow</h2>
-            </div>
-            <p className="sidebar-subtitle">Meet your next favorite person</p>
-            {[
-              { name: 'Avery Chen', handle: '@averycreates', color: 'lavender' },
-              { name: 'Jordan Lee', handle: '@jordanlee', color: 'blue' },
-              { name: 'Sam Rivera', handle: '@samrivera', color: 'peach' },
-            ].map((person) => (
-              <div className="suggested-user" key={person.handle}>
-                <div className={`avatar ${person.color}`}>
-                  {person.name.slice(0, 1)}
-                </div>
-                <div className="suggested-info">
-                  <strong>{person.name}</strong>
-                  <span>{person.handle}</span>
-                </div>
-                <button
-                  className={followedUsers.includes(person.handle) ? 'follow-button following' : 'follow-button'}
-                  onClick={() => toggleFollow(person.handle)}
-                  aria-label={`${followedUsers.includes(person.handle) ? 'Unfollow' : 'Follow'} ${person.name}`}
-                >
-                  {followedUsers.includes(person.handle) ? 'Following' : 'Follow'}
-                </button>
-              </div>
-            ))}
-          </section>
-
-          <p className="sidebar-footer">A kinder corner of the internet, one post at a time.</p>
-        </aside>
-      </main>
+            <p className="sidebar-footer">A kinder corner of the internet, one post at a time.</p>
+          </aside>
+        </main>
+      )}
     </div>
   )
 }
