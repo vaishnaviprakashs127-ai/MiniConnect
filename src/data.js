@@ -70,9 +70,13 @@ export function savePosts(posts) {
 export function getPosts() {
   try {
     const savedPosts = localStorage.getItem(POSTS_STORAGE_KEY)
+
     if (savedPosts !== null) {
       const parsedPosts = JSON.parse(savedPosts)
-      if (Array.isArray(parsedPosts)) return parsedPosts
+
+      if (Array.isArray(parsedPosts)) {
+        return parsedPosts
+      }
     }
   } catch (error) {
     console.warn('Could not read saved posts:', error)
@@ -94,9 +98,15 @@ export function saveLoggedInUser(user) {
 export function getLoggedInUser() {
   try {
     const savedUser = localStorage.getItem(USER_STORAGE_KEY)
+
     if (savedUser !== null) {
       const parsedUser = JSON.parse(savedUser)
-      if (parsedUser && typeof parsedUser === 'object' && !Array.isArray(parsedUser)) {
+
+      if (
+        parsedUser &&
+        typeof parsedUser === 'object' &&
+        !Array.isArray(parsedUser)
+      ) {
         return parsedUser
       }
     }
